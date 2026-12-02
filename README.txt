@@ -1,4 +1,4 @@
 # CheatGear package repositories
 
-apt: https://cheatgear.github.io/cg/ stable main
-dnf: https://cheatgear.github.io/cg/fedora/x86_64/
+apt: deb [signed-by=/usr/share/keyrings/cheatgear.gpg] https://raw.githubusercontent.com/CheatGear/cg/gh-pages stable main
+dnf: baseurl=https://raw.githubusercontent.com/CheatGear/cg/gh-pages/fedora/x86_64/
