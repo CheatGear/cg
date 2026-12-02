@@ -20,7 +20,9 @@ on:
         default: false
 
 permissions:
-  contents: read
+  # A dispatched dry run downloads a draft release, and drafts are visible only with push access.
+  # Every step only reads; the workflow writes nothing to the repository.
+  contents: write
 
 concurrency:
   group: package-managers-${{ github.event.release.tag_name || inputs.version }}
