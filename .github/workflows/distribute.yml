@@ -86,15 +86,17 @@ jobs:
         with:
           name: package-managers
           path: pm
-      - name: Install wingetcreate
-        run: dotnet tool install --global Microsoft.WingetCreate
+      # wingetcreate is published as a release executable, not a NuGet tool.
+      - name: Download wingetcreate
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/microsoft/winget-create/releases/latest/download/wingetcreate.exe" -OutFile "$env:RUNNER_TEMP\wingetcreate.exe"
       - name: Submit the manifests
         if: env.DRY_RUN != 'true'
         env:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
           if (-not $env:WINGET_TOKEN) { throw "WINGET_TOKEN is not set" }
-          & "$env:USERPROFILE\.dotnet\tools\wingetcreate.exe" submit pm/winget --token $env:WINGET_TOKEN
+          & "$env:RUNNER_TEMP\wingetcreate.exe" submit pm/winget --token $env:WINGET_TOKEN
       - name: Dry run
         if: env.DRY_RUN == 'true'
         run: Write-Host "wingetcreate submit pm/winget (dry run)"
