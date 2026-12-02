@@ -250,9 +250,9 @@ jobs:
             fi
             printf '%s\n' "$PACKAGE_GPG_KEY" | gpg --batch --import
           fi
-          UID="$(gpg --list-keys --with-colons | awk -F: '/^uid:/{print $10; exit}')"
-          test -n "$UID" || { echo "::error::no signing key imported"; exit 1; }
-          echo "RPM_GPG_NAME=$UID" >> "$GITHUB_ENV"
+          KEY_UID="$(gpg --list-keys --with-colons | awk -F: '/^uid:/{print $10; exit}')"
+          test -n "$KEY_UID" || { echo "::error::no signing key imported"; exit 1; }
+          echo "RPM_GPG_NAME=$KEY_UID" >> "$GITHUB_ENV"
           gpg --list-keys
       - name: Prepare the gh-pages branch
         run: |
