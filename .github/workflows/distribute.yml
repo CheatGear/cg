@@ -1,0 +1,201 @@
+name: Distribute package managers
+
+# Distribution only. This workflow never builds or protects anything: it runs when a release becomes
+# public and consumes the assets that release already carries, including the
+# `package-managers-<version>.zip` bundle the protected release run produced. A tag event alone does
+# not trigger it, and a prerelease is skipped because the registries should not advertise one.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without the leading v (for example 1.8.0)
+        required: true
+        type: string
+      dry_run:
+        description: Validate the bundle and print the actions without pushing anywhere
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-managers-${{ github.event.release.tag_name || inputs.version }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
+  # A release event has no `inputs`, and an empty value is not `true`: only a dispatched dry run
+  # suppresses the pushes.
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+
+jobs:
+  prepare:
+    name: Validate the release bundle
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve the version
+        id: version
+        run: |
+          tag="$TAG"
+          tag="v${tag#v}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::unsupported release tag '$TAG'"
+            exit 1
+          fi
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist
+      - name: Unpack the package-manager bundle
+        run: |
+          bundle="dist/package-managers-${{ steps.version.outputs.version }}.zip"
+          test -f "$bundle" || { echo "::error::the release carries no $bundle"; exit 1; }
+          mkdir -p dist/pm
+          unzip -q "$bundle" -d dist/pm
+          find dist/pm -type f | sort
+      - name: Check every manifest against the assets
+        run: |
+          pip install --quiet pyyaml
+          python3 scripts/verify_release_manifests.py \
+            --version "${{ steps.version.outputs.version }}" --dist dist --pm dist/pm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-managers
+          path: dist/pm
+          retention-days: 7
+
+  winget:
+    name: winget
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-managers
+          path: pm
+      - name: Install wingetcreate
+        run: dotnet tool install --global Microsoft.WingetCreate
+      - name: Submit the manifests
+        if: env.DRY_RUN != 'true'
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) { throw "WINGET_TOKEN is not set" }
+          & "$env:USERPROFILE\.dotnet\tools\wingetcreate.exe" submit pm/winget --token $env:WINGET_TOKEN
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: Write-Host "wingetcreate submit pm/winget (dry run)"
+
+  chocolatey:
+    name: chocolatey
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-managers
+          path: pm
+      - name: Pack the package
+        run: choco pack pm/chocolatey/cheatgear.nuspec --output-directory pm/chocolatey
+      - name: Push the package
+        if: env.DRY_RUN != 'true'
+        env:
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if (-not $env:CHOCO_API_KEY) { throw "CHOCO_API_KEY is not set" }
+          choco push "pm/chocolatey/cheatgear.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $env:CHOCO_API_KEY --no-progress
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: Write-Host "choco push pm/chocolatey/cheatgear.nupkg (dry run)"
+
+  aur:
+    name: aur
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-managers
+          path: pm
+      - name: Push cheatgear-bin
+        if: env.DRY_RUN != 'true'
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$AUR_SSH_KEY" || { echo "::error::AUR_SSH_KEY is not set"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -t ed25519 aur.archlinux.org >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
+          git config --global user.name "CheatGear Release"
+          git config --global user.email "noreply@cheatgear.com"
+          # The package does not exist before its first push; AUR serves an empty repository for a
+          # new pkgbase, and the fallback covers a clone that refuses it.
+          if ! git clone --depth 1 ssh://aur@aur.archlinux.org/cheatgear-bin.git aur; then
+            rm -rf aur
+            mkdir aur
+            git -C aur init -q -b master
+            git -C aur remote add origin ssh://aur@aur.archlinux.org/cheatgear-bin.git
+          fi
+          cp pm/aur/PKGBUILD pm/aur/cheatgear-bin.install pm/aur/.SRCINFO aur/
+          cd aur
+          git add PKGBUILD cheatgear-bin.install .SRCINFO
+          if git diff --cached --quiet; then
+            echo "AUR already carries $VERSION"
+            exit 0
+          fi
+          git commit -m "Update to $VERSION"
+          git push origin HEAD:master
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: echo "push pm/aur/{PKGBUILD,cheatgear-bin.install,.SRCINFO} to aur@aur.archlinux.org/cheatgear-bin.git (dry run)"
+
+  scoop:
+    name: scoop
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-managers
+          path: pm
+      - name: Push the manifest
+        if: env.DRY_RUN != 'true'
+        env:
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+          SCOOP_BUCKET: ${{ vars.SCOOP_BUCKET || 'CheatGear/scoop-bucket' }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$SCOOP_BUCKET_TOKEN" || { echo "::error::SCOOP_BUCKET_TOKEN is not set"; exit 1; }
+          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/${SCOOP_BUCKET}.git" bucket
+          mkdir -p bucket/bucket
+          cp pm/scoop/cheatgear.json bucket/bucket/cheatgear.json
+          cd bucket
+          git config user.name "CheatGear Release"
+          git config user.email "noreply@cheatgear.com"
+          git add bucket/cheatgear.json
+          if git diff --cached --quiet; then
+            echo "the bucket already carries $VERSION"
+            exit 0
+          fi
+          git commit -m "cheatgear: update to $VERSION"
+          git push
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: echo "push pm/scoop/cheatgear.json to ${SCOOP_BUCKET:-CheatGear/scoop-bucket} (dry run)"
