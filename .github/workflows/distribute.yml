@@ -76,6 +76,13 @@ jobs:
           name: package-managers
           path: dist/pm
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          retention-days: 7
 
   winget:
     name: winget
@@ -203,3 +210,114 @@ jobs:
       - name: Dry run
         if: env.DRY_RUN == 'true'
         run: echo "push pm/scoop/cheatgear.json to ${SCOOP_BUCKET:-CheatGear/scoop-bucket} (dry run)"
+
+  repositories:
+    name: apt + dnf repositories
+    needs: prepare
+    runs-on: ubuntu-latest
+    # Both formats live in one gh-pages tree, so two runs must not commit over each other.
+    concurrency:
+      group: package-repositories
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: artifacts
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev apt-utils createrepo-c rpm gnupg
+      - name: Prepare the signing key
+        env:
+          PACKAGE_GPG_KEY: ${{ secrets.PACKAGE_GPG_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          if [ "${DRY_RUN:-}" = "true" ]; then
+            # The dry run builds and signs a throwaway repository, so the whole path is exercised
+            # without the real key.
+            gpg --batch --passphrase '' --quick-generate-key "CheatGear Dry Run <noreply@cheatgear.com>" rsa2048 sign 7d
+          else
+            if [ -z "${PACKAGE_GPG_KEY:-}" ] || [ "$PACKAGE_GPG_KEY" = "REPLACE_ME" ]; then
+              echo "::error::PACKAGE_GPG_KEY is not configured"
+              exit 1
+            fi
+            printf '%s\n' "$PACKAGE_GPG_KEY" | gpg --batch --import
+          fi
+          UID="$(gpg --list-keys --with-colons | awk -F: '/^uid:/{print $10; exit}')"
+          test -n "$UID" || { echo "::error::no signing key imported"; exit 1; }
+          echo "RPM_GPG_NAME=$UID" >> "$GITHUB_ENV"
+          gpg --list-keys
+      - name: Prepare the gh-pages branch
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ "${DRY_RUN:-}" != "true" ] && git ls-remote --exit-code --heads "$remote" gh-pages > /dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "$remote" repo
+          else
+            mkdir -p repo
+            git -C repo init -q -b gh-pages
+            git -C repo remote add origin "$remote"
+          fi
+      - name: Build the repositories
+        run: |
+          set -euo pipefail
+          cd repo
+          mkdir -p pool/main/c/cheatgear dists/stable/main/binary-amd64 fedora/x86_64
+          cp ../artifacts/*.deb pool/main/c/cheatgear/
+          cp ../artifacts/*.rpm fedora/x86_64/
+          # Five versions per format: enough to pin, small enough for the Pages size limit.
+          ls -1 pool/main/c/cheatgear/*.deb 2>/dev/null | sort -V | head -n -5 | xargs -r rm -f
+          ls -1 fedora/x86_64/*.rpm 2>/dev/null | sort -V | head -n -5 | xargs -r rm -f
+
+          apt-ftparchive packages pool > dists/stable/main/binary-amd64/Packages
+          gzip -9kf dists/stable/main/binary-amd64/Packages
+          apt-ftparchive \
+            -o APT::FTPArchive::Release::Origin=CheatGear \
+            -o APT::FTPArchive::Release::Label=CheatGear \
+            -o APT::FTPArchive::Release::Suite=stable \
+            -o APT::FTPArchive::Release::Codename=stable \
+            -o APT::FTPArchive::Release::Architectures=amd64 \
+            -o APT::FTPArchive::Release::Components=main \
+            release dists/stable > dists/stable/Release
+          gpg --batch --yes --clearsign -o dists/stable/InRelease dists/stable/Release
+          gpg --export > cheatgear.gpg
+          gpg --armor --export > RPM-GPG-KEY-cheatgear
+
+          # The repository copy is signed: the release asset is not, and dnf/zypper with gpgcheck=1
+          # must verify it. Regenerating repodata each run drops pruned packages.
+          rpm --define "_gpg_name ${RPM_GPG_NAME}" --addsign fedora/x86_64/*.rpm
+          rm -rf fedora/x86_64/repodata
+          createrepo_c fedora/x86_64
+          gpg --batch --yes --detach-sign --armor fedora/x86_64/repodata/repomd.xml
+
+          echo "== apt Release =="
+          sed -n '1,20p' dists/stable/Release
+          echo "== rpm repodata =="
+          ls fedora/x86_64/repodata
+      - name: Publish the repositories
+        if: env.DRY_RUN != 'true'
+        run: |
+          set -euo pipefail
+          cd repo
+          git config user.name "CheatGear Release"
+          git config user.email "noreply@cheatgear.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "repository unchanged"
+            exit 0
+          fi
+          git commit -m "cheatgear $VERSION"
+          git push origin HEAD:gh-pages
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: |
+          find repo -maxdepth 4 -type f | sort
+          echo "apt: https://cheatgear.github.io/cg/ stable main (key cheatgear.gpg)"
+          echo "dnf: https://cheatgear.github.io/cg/fedora/x86_64/ (key RPM-GPG-KEY-cheatgear)"
