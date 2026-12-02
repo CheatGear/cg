@@ -319,5 +319,7 @@ jobs:
         if: env.DRY_RUN == 'true'
         run: |
           find repo -maxdepth 4 -type f | sort
-          echo "apt: https://cheatgear.github.io/cg/ stable main (key cheatgear.gpg)"
-          echo "dnf: https://cheatgear.github.io/cg/fedora/x86_64/ (key RPM-GPG-KEY-cheatgear)"
+          # GitHub Pages creation is disabled for the organization, so the branch is served raw.
+          # The tree is static: enabling Pages or pointing a domain later changes only the base URL.
+          echo "apt: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gh-pages stable main (key cheatgear.gpg)"
+          echo "dnf: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gh-pages/fedora/x86_64/ (key RPM-GPG-KEY-cheatgear)"
