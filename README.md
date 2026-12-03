@@ -39,6 +39,14 @@ Or use the installer (`cheatgear_<version>_x64-setup.exe`) or the portable archi
 (`cheatgear-v<version>-x86_64-pc-windows-msvc-portable.zip`) from
 [Releases](https://github.com/CheatGear/cg/releases).
 
+### Arch Linux
+
+AUR:
+
+```bash
+yay -S cheatgear-bin   # or any AUR helper
+```
+
 ### Ubuntu / Debian
 
 ```bash
@@ -74,35 +82,35 @@ sudo zypper addrepo --refresh https://raw.githubusercontent.com/CheatGear/cg/gh-
 sudo zypper install cheatgear
 ```
 
-### Arch Linux
-
-```bash
-yay -S cheatgear-bin   # or any AUR helper
-```
-
 ### AppImage or direct package
 
 ```bash
-# AppImage
-chmod +x cheatgear-<version>_x86_64.AppImage
-./cheatgear-<version>_x86_64.AppImage
+# Arch Linux package (from AUR)
+git clone https://aur.archlinux.org/cheatgear-bin.git
+cd cheatgear-bin
+makepkg -s
+sudo pacman -U cheatgear-bin-*.pkg.tar.zst
 
 # Debian/Ubuntu package
 sudo apt install ./cheatgear_<version>_amd64.deb
 
 # Fedora/RHEL package
 sudo dnf install ./cheatgear-<version>-1.x86_64.rpm
+
+# AppImage
+chmod +x cheatgear-<version>_x86_64.AppImage
+./cheatgear-<version>_x86_64.AppImage
 ```
 
 ## Updates
 
-Installations from winget, Chocolatey, Scoop, AUR, apt, dnf and zypper are managed by the package
+Installations from AUR, winget, Chocolatey, Scoop, apt, dnf and zypper are managed by the package
 manager and do not self-update; use the package manager to upgrade. The AppImage and the installer
 from the Releases page keep the built-in updater.
 
 ## Linux read capability
 
-The `.deb`, `.rpm` and AUR packages give `/usr/bin/cheatgear` the `cap_sys_ptrace=ep` capability at
+The AUR, `.deb` and `.rpm` packages give `/usr/bin/cheatgear` the `cap_sys_ptrace=ep` capability at
 install time, which is what lets it read a game you started without root. The AppImage cannot carry
 that capability; use a package if you need to attach to a running game.
 
