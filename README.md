@@ -14,6 +14,20 @@ modding and tool development.
 
 ## Install
 
+### One-line install
+
+Linux (x86_64; uses your distribution's package format and grants the read capability):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/CheatGear/cg/main/install.sh | sh
+```
+
+Windows (PowerShell; downloads and runs the installer):
+
+```powershell
+irm https://raw.githubusercontent.com/CheatGear/cg/main/install.ps1 | iex
+```
+
 ### Windows
 
 winget:
@@ -44,7 +58,7 @@ Or use the installer (`cheatgear_<version>_x64-setup.exe`) or the portable archi
 AUR:
 
 ```bash
-yay -S cheatgear-bin   # or any AUR helper
+yay -S cheatgear   # meta package, installs cheatgear-bin
 ```
 
 ### Ubuntu / Debian
@@ -107,10 +121,10 @@ from the Releases page keep the built-in updater.
 
 ## Linux read capability
 
-The AUR (`cheatgear-bin`), `.deb` and `.rpm` packages give `/usr/bin/cheatgear` the
-`cap_sys_ptrace=ep` capability at install time. CheatGear never starts the process it reads, so
-reading one you started needs that capability: the kernel admits a read of another process's memory
-only for a reader that is that process's ancestor or holds `CAP_SYS_PTRACE`.
+The AUR (`cheatgear`, which installs `cheatgear-bin`), `.deb` and `.rpm` packages give
+`/usr/bin/cheatgear` the `cap_sys_ptrace=ep` capability at install time. CheatGear never starts the
+process it reads, so reading one you started needs that capability: the kernel admits a read of
+another process's memory only for a reader that is that process's ancestor or holds `CAP_SYS_PTRACE`.
 
 The AppImage mounts its payload read-only and `nosuid`, so a capability on the `.AppImage` file does
 nothing. To read a process from an AppImage, extract it once and grant the capability to the
