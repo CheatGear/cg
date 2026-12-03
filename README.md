@@ -108,6 +108,6 @@ that capability; use a package if you need to attach to a running game.
 
 ## Verify the download
 
-Every release publishes a `red-team.json` record beside `latest.json`, and the package repositories
-are GPG-signed. Import the key shown in the install steps and let apt/dnf/zypper verify the
-signature; releases also carry minisign `.sig` files for the downloaded artefacts.
+The package repositories are GPG-signed. Import the key shown in the install steps and let
+apt/dnf/zypper verify the signature; releases also carry minisign `.sig` files for the downloaded
+artefacts.
