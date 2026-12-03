@@ -102,7 +102,7 @@ jobs:
         env:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
-          if (-not $env:WINGET_TOKEN) { throw "WINGET_TOKEN is not set" }
+          if (-not $env:WINGET_TOKEN -or $env:WINGET_TOKEN -eq 'REPLACE_ME') { throw "WINGET_TOKEN is not configured" }
           & "$env:RUNNER_TEMP\wingetcreate.exe" submit pm/winget --token $env:WINGET_TOKEN
       - name: Dry run
         if: env.DRY_RUN == 'true'
@@ -125,7 +125,7 @@ jobs:
           CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          if (-not $env:CHOCO_API_KEY) { throw "CHOCO_API_KEY is not set" }
+          if (-not $env:CHOCO_API_KEY -or $env:CHOCO_API_KEY -eq 'REPLACE_ME') { throw "CHOCO_API_KEY is not configured" }
           choco push "pm/chocolatey/cheatgear.$env:VERSION.nupkg" --source https://push.chocolatey.org/ --api-key $env:CHOCO_API_KEY --no-progress
       - name: Dry run
         if: env.DRY_RUN == 'true'
@@ -147,7 +147,10 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          test -n "$AUR_SSH_KEY" || { echo "::error::AUR_SSH_KEY is not set"; exit 1; }
+          if [ -z "${AUR_SSH_KEY:-}" ] || [ "$AUR_SSH_KEY" = "REPLACE_ME" ]; then
+            echo "::error::AUR_SSH_KEY is not configured"
+            exit 1
+          fi
           install -d -m 700 ~/.ssh
           printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur
           chmod 600 ~/.ssh/aur
@@ -193,7 +196,10 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          test -n "$SCOOP_BUCKET_TOKEN" || { echo "::error::SCOOP_BUCKET_TOKEN is not set"; exit 1; }
+          if [ -z "${SCOOP_BUCKET_TOKEN:-}" ] || [ "$SCOOP_BUCKET_TOKEN" = "REPLACE_ME" ]; then
+            echo "::error::SCOOP_BUCKET_TOKEN is not configured"
+            exit 1
+          fi
           git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/${SCOOP_BUCKET}.git" bucket
           mkdir -p bucket/bucket
           cp pm/scoop/cheatgear.json bucket/bucket/cheatgear.json
