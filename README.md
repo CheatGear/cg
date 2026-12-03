@@ -108,14 +108,13 @@ from the Releases page keep the built-in updater.
 ## Linux read capability
 
 The AUR (`cheatgear-bin`), `.deb` and `.rpm` packages give `/usr/bin/cheatgear` the
-`cap_sys_ptrace=ep` capability at install time. CheatGear never starts the game, so attaching to one
-you started needs that capability for native Linux games **and** for Steam/Proton games: a Proton
-game is a Linux process too (the release is verified against a Steam-launched
-`FSD-Win64-Shipping.exe`).
+`cap_sys_ptrace=ep` capability at install time. CheatGear never starts the process it reads, so
+reading one you started needs that capability: the kernel admits a read of another process's memory
+only for a reader that is that process's ancestor or holds `CAP_SYS_PTRACE`.
 
 The AppImage mounts its payload read-only and `nosuid`, so a capability on the `.AppImage` file does
-nothing. To attach from an AppImage, extract it once and grant the capability to the extracted
-binary:
+nothing. To read a process from an AppImage, extract it once and grant the capability to the
+extracted binary:
 
 ```bash
 ./cheatgear-<version>_x86_64.AppImage --appimage-extract
