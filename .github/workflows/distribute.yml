@@ -18,6 +18,11 @@ on:
         required: false
         type: boolean
         default: false
+      channels:
+        description: Comma-separated channels to run (all, winget, chocolatey, aur, scoop, repositories)
+        required: false
+        type: string
+        default: all
 
 permissions:
   # A dispatched dry run downloads a draft release, and drafts are visible only with push access.
@@ -75,6 +80,7 @@ jobs:
         with:
           name: package-managers
           path: dist/pm
+          include-hidden-files: true
           retention-days: 7
       - uses: actions/upload-artifact@v7
         with:
@@ -88,6 +94,7 @@ jobs:
     name: winget
     needs: prepare
     runs-on: windows-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.channels == 'all' || contains(format(',{0},', inputs.channels), ',winget,')
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -112,6 +119,7 @@ jobs:
     name: chocolatey
     needs: prepare
     runs-on: windows-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.channels == 'all' || contains(format(',{0},', inputs.channels), ',chocolatey,')
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -135,6 +143,7 @@ jobs:
     name: aur
     needs: prepare
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.channels == 'all' || contains(format(',{0},', inputs.channels), ',aur,')
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -183,6 +192,7 @@ jobs:
     name: scoop
     needs: prepare
     runs-on: ubuntu-latest
+    if: github.event_name != 'workflow_dispatch' || inputs.channels == 'all' || contains(format(',{0},', inputs.channels), ',scoop,')
     steps:
       # The bucket is this repository's `bucket/` directory, so the workflow's own token can commit
       # it; no second-repository token is needed.
@@ -226,6 +236,7 @@ jobs:
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       GH_TOKEN: ${{ github.token }}
+    if: github.event_name != 'workflow_dispatch' || inputs.channels == 'all' || contains(format(',{0},', inputs.channels), ',repositories,')
     steps:
       - uses: actions/download-artifact@v8
         with:
