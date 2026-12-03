@@ -184,26 +184,23 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     steps:
+      # The bucket is this repository's `bucket/` directory, so the workflow's own token can commit
+      # it; no second-repository token is needed.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
       - uses: actions/download-artifact@v8
         with:
           name: package-managers
           path: pm
-      - name: Push the manifest
+      - name: Commit the manifest
         if: env.DRY_RUN != 'true'
         env:
-          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
-          SCOOP_BUCKET: ${{ vars.SCOOP_BUCKET || 'CheatGear/scoop-bucket' }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          if [ -z "${SCOOP_BUCKET_TOKEN:-}" ] || [ "$SCOOP_BUCKET_TOKEN" = "REPLACE_ME" ]; then
-            echo "::error::SCOOP_BUCKET_TOKEN is not configured"
-            exit 1
-          fi
-          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/${SCOOP_BUCKET}.git" bucket
-          mkdir -p bucket/bucket
-          cp pm/scoop/cheatgear.json bucket/bucket/cheatgear.json
-          cd bucket
+          mkdir -p bucket
+          cp pm/scoop/cheatgear.json bucket/cheatgear.json
           git config user.name "CheatGear Release"
           git config user.email "noreply@cheatgear.com"
           git add bucket/cheatgear.json
@@ -212,10 +209,11 @@ jobs:
             exit 0
           fi
           git commit -m "cheatgear: update to $VERSION"
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
       - name: Dry run
         if: env.DRY_RUN == 'true'
-        run: echo "push pm/scoop/cheatgear.json to ${SCOOP_BUCKET:-CheatGear/scoop-bucket} (dry run)"
+        run: echo "would commit pm/scoop/cheatgear.json to bucket/cheatgear.json on main (dry run)"
 
   repositories:
     name: apt + dnf repositories
