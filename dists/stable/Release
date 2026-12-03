@@ -1,0 +1,23 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Thu, 03 Dec 2026 09:49:37 +0000
+Label: CheatGear
+Origin: CheatGear
+Suite: stable
+MD5Sum:
+ 55b7518930cbe55dc993d6a508dcc8c6              142 Release
+ 3ac849c9c918c7911764754bf17b0585              831 main/binary-amd64/Packages
+ 7702aadff1be4e3472e026704a941c6d              554 main/binary-amd64/Packages.gz
+SHA1:
+ 02739f370ea27f00c318282c9ec10120919e66e2              142 Release
+ 2d046a80ee75008a02015979c98537117f72df73              831 main/binary-amd64/Packages
+ 23ee39b0fc117e25cf2431578c7990e03ada771d              554 main/binary-amd64/Packages.gz
+SHA256:
+ ba64dd154c661880d983fadf66bea48151bee73477e3d82d599c1d8b2f3ba976              142 Release
+ dbe373d75af9ee477744f11bbd52595eca0612ba4f4dee9ea2884a2412ebc589              831 main/binary-amd64/Packages
+ cb34b8057400a66c0ddc0ce109f22995f0da95ec64bb9ba0da3d983cb4e518f7              554 main/binary-amd64/Packages.gz
+SHA512:
+ ec5009591a9cd41ed4baadad660192100be242d72e7891bcc7814b2363f1677aa5da925326da126955f9f174186e65796fd88a364e0393dd982164b4867e8bf3              142 Release
+ 0ca49c6d3f925e9cccafa46cd1dabece69bf824aac7659d214e5ecba218659cb08de5db7dc13a49a0d485eefa0b57106e0f5622a38d669fa0ad73c4d80eb9a8d              831 main/binary-amd64/Packages
+ aa4182bc28d7ea9a8b36975a2648a3587ff4d4cb5d2af0fd2c1636ce3aca68fd240385378ef39627adefa5881810c2fb6a756e89b136312f3aa6cbd205ff1bf4              554 main/binary-amd64/Packages.gz

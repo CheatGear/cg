@@ -1,0 +1,18 @@
+Package: cheatgear
+Architecture: amd64
+Version: 1.8.0
+Priority: optional
+Section: utils
+Maintainer: CheatGear <noreply@cheatgear.com>
+Installed-Size: 36658
+Depends: libc6, libstdc++6, libgcc-s1, libcap2-bin
+Filename: pool/main/c/cheatgear/cheatgear_1.8.0_amd64.deb
+Size: 33875712
+MD5sum: cc648a156122d0da1c04c35ee85a8f0e
+SHA1: 4e9b6b7969b53c89753d0a8e17ddc23a67fc66b5
+SHA256: aec4288e9e13037a493a0ae5d1ee99045d717ec13a7ac5be49b2b15341642761
+SHA512: c168c916c5378e98050c1f9ba121d1b4bf367b52a2947cec60434a4ddda56243bbdf04722e4760c43e5ba8d1baedd194218ca3b57692b9f538fbfc002491f603
+Homepage: https://cheatgear.com
+Description: Game memory editing and reverse-engineering toolkit
+ CheatGear is a memory-editing and reverse-engineering toolkit for legitimate game research, modding, single-player experimentation, and tool development.
+
