@@ -85,11 +85,8 @@ sudo zypper install cheatgear
 ### AppImage or direct package
 
 ```bash
-# Arch Linux package (from AUR)
-git clone https://aur.archlinux.org/cheatgear-bin.git
-cd cheatgear-bin
-makepkg -s
-sudo pacman -U cheatgear-bin-*.pkg.tar.zst
+# Arch Linux package
+sudo pacman -U ./cheatgear-bin-<version>-<pkgrel>-x86_64.pkg.tar.zst
 
 # Debian/Ubuntu package
 sudo apt install ./cheatgear_<version>_amd64.deb
@@ -110,9 +107,23 @@ from the Releases page keep the built-in updater.
 
 ## Linux read capability
 
-The AUR, `.deb` and `.rpm` packages give `/usr/bin/cheatgear` the `cap_sys_ptrace=ep` capability at
-install time, which is what lets it read a game you started without root. The AppImage cannot carry
-that capability; use a package if you need to attach to a running game.
+The AUR (`cheatgear-bin`), `.deb` and `.rpm` packages give `/usr/bin/cheatgear` the
+`cap_sys_ptrace=ep` capability at install time. CheatGear never starts the game, so attaching to one
+you started needs that capability for native Linux games **and** for Steam/Proton games: a Proton
+game is a Linux process too (the release is verified against a Steam-launched
+`FSD-Win64-Shipping.exe`).
+
+The AppImage mounts its payload read-only and `nosuid`, so a capability on the `.AppImage` file does
+nothing. To attach from an AppImage, extract it once and grant the capability to the extracted
+binary:
+
+```bash
+./cheatgear-<version>_x86_64.AppImage --appimage-extract
+sudo setcap 'cap_sys_ptrace=ep' squashfs-root/usr/bin/cheatgear
+./squashfs-root/AppRun
+```
+
+The extracted copy does not update itself; re-extract after a new release, or install a package.
 
 ## Verify the download
 
