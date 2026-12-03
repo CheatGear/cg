@@ -31,7 +31,7 @@ choco install cheatgear
 Scoop:
 
 ```powershell
-scoop bucket add cheatgear https://github.com/CheatGear/scoop-bucket
+scoop bucket add cheatgear https://github.com/CheatGear/cg
 scoop install cheatgear
 ```
 
