@@ -16,3 +16,21 @@ Homepage: https://cheatgear.com
 Description: Game memory editing and reverse-engineering toolkit
  CheatGear is a memory-editing and reverse-engineering toolkit for legitimate game research, modding, single-player experimentation, and tool development.
 
+Package: cheatgear
+Architecture: amd64
+Version: 1.8.1
+Priority: optional
+Section: utils
+Maintainer: CheatGear <noreply@cheatgear.com>
+Installed-Size: 41082
+Depends: libc6, libstdc++6, libgcc-s1, libcap2-bin
+Filename: pool/main/c/cheatgear/cheatgear_1.8.1_amd64.deb
+Size: 38072346
+MD5sum: b205a639b32b247b460e5b956401b082
+SHA1: 63c99262f86ffa1a7e5faf07c8d417714c9df131
+SHA256: cb3aeb8c833ffa368944215420a6eb212e99d492aa65f934a171ffa4c86c9192
+SHA512: 06244141dccda952f3f960a6b0adf8a363307d7bb1eec35ea83b8e9015b1a14acda5398c2b07dd87db017da2990d6ede67418eb4e2f50f11c02ed7399233cc20
+Homepage: https://cheatgear.com
+Description: Game memory editing and reverse-engineering toolkit
+ CheatGear is a memory-editing and reverse-engineering toolkit for legitimate game research, modding, single-player experimentation, and tool development.
+
