@@ -180,7 +180,10 @@ jobs:
             fi
             local file
             for file in "$@"; do
-              [ -f "$file" ] || return 0
+              if [ ! -f "$file" ]; then
+                echo "::error::the bundle carries no $file for ${pkgbase}"
+                exit 1
+              fi
             done
             cp "$@" "$pkgbase/"
             git -C "$pkgbase" add -A
@@ -192,7 +195,14 @@ jobs:
             git -C "$pkgbase" push origin HEAD:master
           }
           push_pkgbase cheatgear-bin pm/aur/PKGBUILD pm/aur/cheatgear-bin.install pm/aur/.SRCINFO
-          push_pkgbase cheatgear pm/aur/meta/PKGBUILD pm/aur/meta/.SRCINFO
+          # A bundle built before the meta package joined it carries only the binary package; the
+          # release asset is immutable once published, so the meta push is skipped rather than
+          # failing the channel for an archive that can no longer be rebuilt.
+          if [ -f pm/aur/meta/PKGBUILD ]; then
+            push_pkgbase cheatgear pm/aur/meta/PKGBUILD pm/aur/meta/.SRCINFO
+          else
+            echo "this bundle carries no meta package; skipping the plain-name pkgbase"
+          fi
       - name: Dry run
         if: env.DRY_RUN == 'true'
         run: echo "push pm/aur/{PKGBUILD,cheatgear-bin.install,.SRCINFO} and pm/aur/meta/{PKGBUILD,.SRCINFO} (dry run)"
