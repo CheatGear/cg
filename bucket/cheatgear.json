@@ -1,13 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/master/schema.json",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Game memory editing and reverse-engineering toolkit",
   "homepage": "https://cheatgear.com",
   "license": "Proprietary",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/CheatGear/cg/releases/download/v1.8.0/cheatgear-v1.8.0-x86_64-pc-windows-msvc-portable.zip",
-      "hash": "baca27bfd636fa663b69ad892f109db88486005cb251b5f66f884995b76e1a12"
+      "url": "https://github.com/CheatGear/cg/releases/download/v1.8.1/cheatgear-v1.8.1-x86_64-pc-windows-msvc-portable.zip",
+      "hash": "895882df0e4d1900985cdb6e430c6f42ee3388adbbb89967ea690a8c857f2244"
     }
   },
   "bin": "cheatgear.exe",
