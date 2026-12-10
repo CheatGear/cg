@@ -167,26 +167,35 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
           git config --global user.name "CheatGear Release"
           git config --global user.email "noreply@cheatgear.com"
-          # The package does not exist before its first push; AUR serves an empty repository for a
-          # new pkgbase, and the fallback covers a clone that refuses it.
-          if ! git clone --depth 1 ssh://aur@aur.archlinux.org/cheatgear-bin.git aur; then
-            rm -rf aur
-            mkdir aur
-            git -C aur init -q -b master
-            git -C aur remote add origin ssh://aur@aur.archlinux.org/cheatgear-bin.git
-          fi
-          cp pm/aur/PKGBUILD pm/aur/cheatgear-bin.install pm/aur/.SRCINFO aur/
-          cd aur
-          git add PKGBUILD cheatgear-bin.install .SRCINFO
-          if git diff --cached --quiet; then
-            echo "AUR already carries $VERSION"
-            exit 0
-          fi
-          git commit -m "Update to $VERSION"
-          git push origin HEAD:master
+          push_pkgbase() {
+            local pkgbase="$1"
+            shift
+            # The package does not exist before its first push; AUR serves an empty repository for
+            # a new pkgbase, and the fallback covers a clone that refuses it.
+            if ! git clone --depth 1 "ssh://aur@aur.archlinux.org/${pkgbase}.git" "$pkgbase"; then
+              rm -rf "$pkgbase"
+              mkdir "$pkgbase"
+              git -C "$pkgbase" init -q -b master
+              git -C "$pkgbase" remote add origin "ssh://aur@aur.archlinux.org/${pkgbase}.git"
+            fi
+            local file
+            for file in "$@"; do
+              [ -f "$file" ] || return 0
+            done
+            cp "$@" "$pkgbase/"
+            git -C "$pkgbase" add -A
+            if git -C "$pkgbase" diff --cached --quiet; then
+              echo "AUR ${pkgbase} already carries $VERSION"
+              return 0
+            fi
+            git -C "$pkgbase" commit -m "Update to $VERSION"
+            git -C "$pkgbase" push origin HEAD:master
+          }
+          push_pkgbase cheatgear-bin pm/aur/PKGBUILD pm/aur/cheatgear-bin.install pm/aur/.SRCINFO
+          push_pkgbase cheatgear pm/aur/meta/PKGBUILD pm/aur/meta/.SRCINFO
       - name: Dry run
         if: env.DRY_RUN == 'true'
-        run: echo "push pm/aur/{PKGBUILD,cheatgear-bin.install,.SRCINFO} to aur@aur.archlinux.org/cheatgear-bin.git (dry run)"
+        run: echo "push pm/aur/{PKGBUILD,cheatgear-bin.install,.SRCINFO} and pm/aur/meta/{PKGBUILD,.SRCINFO} (dry run)"
 
   scoop:
     name: scoop

@@ -92,7 +92,21 @@ def check_aur(dist: Path, pm: Path, version: str) -> None:
     expect(digest, sha256(path), f"AUR {path.name} sha256sums")
     expect(re.search(r"^\s*pkgver = (.+)$", srcinfo, re.M).group(1), version, "AUR .SRCINFO pkgver")
     expect(re.search(r"^\s*sha256sums = ([0-9a-f]{64})$", srcinfo, re.M).group(1), digest, "AUR .SRCINFO sha256sums")
-    print("aur: pkgver, source URL and sha256sums match the release")
+    # The meta package joined the bundle after the 1.8.1 release asset was published, so an older
+    # bundle legitimately carries only the binary package.
+    if not (pm / "aur" / "meta" / "PKGBUILD").is_file():
+        print("aur: pkgver, source URL and sha256sums match the release (no meta package in this bundle)")
+        return
+    meta_pkgbuild = (pm / "aur" / "meta" / "PKGBUILD").read_text()
+    meta_srcinfo = (pm / "aur" / "meta" / ".SRCINFO").read_text()
+    expect(re.search(r"^pkgver=(.+)$", meta_pkgbuild, re.M).group(1), version, "meta AUR pkgver")
+    expect(
+        re.search(r"^\s*pkgver = (.+)$", meta_srcinfo, re.M).group(1), version, "meta AUR .SRCINFO pkgver"
+    )
+    # The meta package must depend on the real one; an empty PKGBUILD would install nothing.
+    if "depends=('cheatgear-bin')" not in meta_pkgbuild:
+        raise SystemExit("verify: the meta AUR PKGBUILD does not depend on cheatgear-bin")
+    print("aur: pkgver, source URL and sha256sums match the release; the meta package tracks it")
 
 
 def check_apt(dist: Path, pm: Path) -> None:
