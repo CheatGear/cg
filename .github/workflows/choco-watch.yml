@@ -1,0 +1,44 @@
+name: chocolatey-watch
+
+# Chocolatey refuses a push while the same package has a version in moderation and no approved
+# version, so a release whose predecessor is still unreviewed cannot be published at all. This
+# check runs until the queue clears and then hands 1.8.1 to `distribute.yml`; it stays a no-op
+# otherwise, so re-running it is always safe.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish once a version of the package is approved
+        required: true
+        type: string
+        default: "1.8.1"
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  wait-for-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push the release once Chocolatey has an approved version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version || '1.8.1' }}
+        run: |
+          set -euo pipefail
+          feed="https://community.chocolatey.org/api/v2/FindPackagesById()?id='cheatgear'"
+          published=$(curl -fsS "$feed" | grep -o '<d:Version>[^<]*</d:Version>' | sed -E 's/.*>(.*)<.*/\1/' | sort -V | tr '\n' ' ' || true)
+          echo "published versions: ${published:-none}"
+          case " $published " in
+            *" $VERSION "*) echo "$VERSION is already published"; exit 0 ;;
+          esac
+          if [ -z "$published" ]; then
+            echo "no approved version yet: the push would be refused with 403, staying idle"
+            exit 0
+          fi
+          echo "a version is approved: pushing $VERSION"
+          gh workflow run distribute.yml --repo "${GITHUB_REPOSITORY}" \
+            -f version="$VERSION" -f dry_run=false -f channels=chocolatey
