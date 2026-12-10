@@ -35,6 +35,14 @@ jobs:
           case " $published " in
             *" $VERSION "*) echo "$VERSION is already published"; exit 0 ;;
           esac
+          # A version under review has its own page but no feed entry, so the page is how a push
+          # already sitting in moderation is told apart from one that was never sent: dispatching
+          # again would only be refused with 403 on every run until a moderator acts.
+          status=$(curl -s -o /dev/null -w '%{http_code}' "https://community.chocolatey.org/packages/cheatgear/${VERSION}")
+          if [ "$status" = "200" ]; then
+            echo "$VERSION is already submitted and waiting for a moderator"
+            exit 0
+          fi
           if [ -z "$published" ]; then
             echo "no approved version yet: the push would be refused with 403, staying idle"
             exit 0
