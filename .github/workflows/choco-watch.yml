@@ -2,8 +2,8 @@ name: chocolatey-watch
 
 # Chocolatey refuses a push while the same package has a version in moderation and no approved
 # version, so a release whose predecessor is still unreviewed cannot be published at all. This
-# check runs until the queue clears and then hands 1.8.1 to `distribute.yml`; it stays a no-op
-# otherwise, so re-running it is always safe.
+# check runs until the queue clears - the predecessor is approved or withdrawn - and then hands
+# 1.8.1 to `distribute.yml`; it stays a no-op otherwise, so re-running it is always safe.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -44,9 +44,20 @@ jobs:
             exit 0
           fi
           if [ -z "$published" ]; then
-            echo "no approved version yet: the push would be refused with 403, staying idle"
-            exit 0
+            # Nothing approved and this version not submitted: the push is allowed only if the
+            # package has no other version in moderation, which the unversioned page states.
+            page=$(curl -s -o /tmp/package.html -w '%{http_code}' https://community.chocolatey.org/packages/cheatgear)
+            if [ "$page" = "200" ] && grep -qi "awaiting moderation" /tmp/package.html; then
+              echo "another version is awaiting moderation: the push would be refused with 403, staying idle"
+              exit 0
+            fi
+            if [ "$page" != "200" ] && [ "$page" != "404" ]; then
+              echo "the package page answered $page: cannot tell whether the queue is clear, staying idle"
+              exit 0
+            fi
+            echo "the moderation queue is clear: pushing $VERSION"
+          else
+            echo "a version is approved: pushing $VERSION"
           fi
-          echo "a version is approved: pushing $VERSION"
           gh workflow run distribute.yml --repo "${GITHUB_REPOSITORY}" \
             -f version="$VERSION" -f dry_run=false -f channels=chocolatey
